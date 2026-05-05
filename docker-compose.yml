@@ -1,0 +1,64 @@
+version: '3.9'
+services:
+  app:
+    build: .
+    container_name: smartpay-app
+    ports:
+      - "8080:8080"
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/smartpay
+      DB_USER: smartpay
+      DB_PASSWORD: smartpay
+      JWT_SECRET: change-this-in-production-with-32-plus-char
+      REDIS_HOST: redis
+      RABBITMQ_HOST: rabbitmq
+      ML_SERVICE_URL: http://ml-service:8000
+    depends_on:
+      - postgres
+      - redis
+      - rabbitmq
+      - ml-service
+
+  ml-service:
+    build: ./ml-service
+    container_name: smartpay-ml
+    ports:
+      - "8000:8000"
+
+  postgres:
+    image: postgres:16
+    container_name: smartpay-postgres
+    environment:
+      POSTGRES_DB: smartpay
+      POSTGRES_USER: smartpay
+      POSTGRES_PASSWORD: smartpay
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7
+    container_name: smartpay-redis
+    ports:
+      - "6379:6379"
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: smartpay-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+
+  streamlit-frontend:
+    build: ./streamlit-frontend
+    container_name: smartpay-streamlit
+    environment:
+      API_BASE_URL: http://app:8080
+    ports:
+      - "8501:8501"
+    depends_on:
+      - app
+
+volumes:
+  postgres_data:
