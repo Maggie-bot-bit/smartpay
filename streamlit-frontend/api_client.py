@@ -1,9 +1,15 @@
 import os
 import requests
+import streamlit as st
 from typing import Any, Dict, Optional
 from urllib.parse import urlencode
 
-API_BASE_URL = os.getenv("API_BASE_URL", "http://localhost:8080").rstrip("/")
+API_BASE_URL = (
+    st.secrets.get("API_BASE_URL")
+    or os.getenv("API_BASE_URL")
+    or "http://localhost:8080"
+).rstrip("/")
+
 SESSION = requests.Session()
 
 
