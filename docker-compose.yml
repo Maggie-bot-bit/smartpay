@@ -12,18 +12,13 @@ services:
       JWT_SECRET: change-this-in-production-with-32-plus-char
       REDIS_HOST: redis
       RABBITMQ_HOST: rabbitmq
-      ML_SERVICE_URL: http://ml-service:8000
+      RABBITMQ_ENABLED: "true"
+      RAZORPAY_KEY_ID: demo_key_id
+      RAZORPAY_KEY_SECRET: demo_key_secret
     depends_on:
       - postgres
       - redis
       - rabbitmq
-      - ml-service
-
-  ml-service:
-    build: ./ml-service
-    container_name: smartpay-ml
-    ports:
-      - "8000:8000"
 
   postgres:
     image: postgres:16

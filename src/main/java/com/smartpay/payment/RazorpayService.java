@@ -18,6 +18,15 @@ public class RazorpayService {
     private String keySecret;
 
     public String createOrder(Integer amount, String currency, String receipt) throws RazorpayException {
+        if (keySecret == null || keySecret.isBlank() || keySecret.startsWith("demo_")) {
+            JSONObject mock = new JSONObject();
+            mock.put("id", "order_demo_" + System.currentTimeMillis());
+            mock.put("amount", amount);
+            mock.put("currency", currency == null || currency.isBlank() ? "INR" : currency);
+            mock.put("receipt", receipt == null || receipt.isBlank() ? "rcpt_" + System.currentTimeMillis() : receipt);
+            mock.put("status", "created");
+            return mock.toString();
+        }
         RazorpayClient client = new RazorpayClient(keyId, keySecret);
 
         JSONObject options = new JSONObject();
@@ -31,6 +40,9 @@ public class RazorpayService {
     }
 
     public boolean verifyPaymentSignature(String orderId, String paymentId, String signature) throws RazorpayException {
+        if (keySecret == null || keySecret.isBlank() || keySecret.startsWith("demo_")) {
+            return signature != null && !signature.isBlank();
+        }
         String payload = orderId + "|" + paymentId;
         return Utils.verifySignature(payload, signature, keySecret);
     }

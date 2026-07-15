@@ -2,6 +2,9 @@ package com.smartpay.payment;
 
 import com.smartpay.dto.CreateOrderRequest;
 import com.smartpay.dto.VerifyPaymentRequest;
+import com.smartpay.auth.AppUser;
+import com.smartpay.security.CurrentUser;
+import jakarta.validation.Valid;
 import org.json.JSONObject;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -16,9 +19,11 @@ import java.util.Map;
 public class PaymentController {
 
     private final RazorpayService razorpayService;
+    private final TransferService transferService;
 
-    public PaymentController(RazorpayService razorpayService) {
+    public PaymentController(RazorpayService razorpayService, TransferService transferService) {
         this.razorpayService = razorpayService;
+        this.transferService = transferService;
     }
 
     @PostMapping("/create-order")
@@ -76,5 +81,36 @@ public class PaymentController {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(Map.of("error", e.getMessage()));
         }
+    }
+
+    @PostMapping("/transfer")
+    public Map<String, Object> transfer(@CurrentUser AppUser user,
+                                        @Valid @RequestBody PaymentDtos.TransferRequest request) {
+        return transferService.transfer(user, request);
+    }
+
+    @GetMapping("/transfers")
+    public Map<String, Object> transfers(@CurrentUser AppUser user,
+                                         @RequestParam(required = false) String status,
+                                         @RequestParam(required = false) String category,
+                                         @RequestParam(required = false) String query) {
+        return transferService.list(user, status, category, query);
+    }
+
+    @GetMapping("/transfers/pending")
+    public Map<String, Object> pendingTransfers() {
+        return transferService.pending();
+    }
+
+    @PostMapping("/transfers/{transferId}/review")
+    public Map<String, Object> review(@PathVariable Long transferId,
+                                      @Valid @RequestBody PaymentDtos.ReviewRequest request) {
+        return transferService.review(transferId, request.approve(), request.note());
+    }
+
+    @PostMapping("/transfers/{transferId}/reverse")
+    public Map<String, Object> reverse(@PathVariable Long transferId,
+                                       @Valid @RequestBody PaymentDtos.ReverseRequest request) {
+        return transferService.reverse(transferId, request.reason());
     }
 }

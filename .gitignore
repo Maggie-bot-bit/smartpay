@@ -1,11 +1,5 @@
 target/
-*.log
+data/
 .env
-.venv/
-__pycache__/
-*.pyc
-node_modules/
-.streamlit/secrets.toml
-ml-service/.venv/
-streamlit-frontend/.streamlit/secrets.toml
-streamlit-frontend/.venv/
+*.log
+.DS_Store

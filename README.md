@@ -1,157 +1,86 @@
- ```md
-   # 💳 SmartPay
+# SmartPay
 
-   Enterprise-style intelligent payment and fraud-awareness platform built using **Spring Boot, Streamlit, machine learning services, and Dockerized deployment**.
+SmartPay is a portfolio-ready fintech backend and Streamlit frontend demo. The backend is a Spring Boot modular monolith that implements real payment, wallet, ledger, auth, KYC, budgeting, analytics, risk review, outbox, and payment-link flows while staying easy to run locally.
 
-   ---
+## What Works
 
-   ## 🚀 Overview
+- JWT auth with BCrypt password hashing.
+- Demo users loaded automatically.
+- Wallet accounts with immutable transaction ledger rows.
+- Idempotent money transfers with pessimistic row locks.
+- Risk-flagged transfers, admin review, reversal, and compensation.
+- Razorpay-compatible order creation and payment verification endpoints.
+- Short payment links with public `/p/{code}` URLs.
+- KYC submission and OTP verification.
+- Budgets, dashboard analytics, and lightweight ML/category prediction endpoints.
+- Fixed-window rate limiting for login and transfers.
+- Outbox event table, with optional RabbitMQ publishing in Docker.
+- H2 local database by default, PostgreSQL via Docker Compose.
 
-   SmartPay is a full-stack payment platform designed to combine secure transaction workflows with intelligent monitoring and analytics capabilities.
+## Tech Stack
 
-   The system brings together a **Java/Spring Boot backend**, a **Streamlit-based frontend**, and an **ML-powered service layer** to support payment operations, transaction visibility,
- and fraud-aware decision support in a modular architecture.
+- Java 17, Spring Boot 3, Spring Security, JPA/Hibernate
+- H2 for local demo, PostgreSQL for Docker
+- RabbitMQ for async event publishing when enabled
+- Redis dependency/config for production cache/rate-limit extension
+- Streamlit frontend
+- Maven, Docker, Docker Compose
 
-   It is structured as a multi-component application suitable for demonstration, extension, and deployment-focused learning.
+## Run Backend Locally
 
-   ---
+```bash
+mvn spring-boot:run
+```
 
-   ## ✨ Key Features
+Backend: `http://localhost:8080`
 
-   - 💳 Payment workflow platform architecture
-   - 🧠 ML service integration for intelligent analysis
-   - 🖥️ Streamlit frontend for interactive access
-   - ⚙️ Spring Boot backend for core application logic
-   - 🐳 Docker and Docker Compose support
-   - 🔄 Multi-service project structure
-   - 📊 Transaction visibility and analytics-oriented design
-   - 🚀 Deployment-friendly architecture
+H2 console: `http://localhost:8080/h2-console`
 
-   ---
+JDBC URL: `jdbc:h2:file:./data/smartpay`
 
-   ## 🏗️ Architecture
+Demo users:
 
-   User Interface (Streamlit)
-   ↓
-   Spring Boot Backend APIs
-   ↓
-   Business Logic Layer
-   ↓
-   ML Service Integration
-   ↓
-   Data / Processing Layer
+- `demo@smartpay.dev` / `password`
+- `risk@smartpay.dev` / `password`
+- `admin@smartpay.dev` / `password`
 
-   - Follows a **multi-service layered architecture**
-   - Separates frontend, backend, and ML concerns
-   - Designed for extensibility and modular deployment
+## Run With Docker
 
-   ---
+```bash
+docker-compose up --build
+```
 
-   ## 🧰 Tech Stack
+This starts the backend, Streamlit frontend, PostgreSQL, Redis, and RabbitMQ. Docker enables RabbitMQ event publishing with `RABBITMQ_ENABLED=true`.
 
-   ### Backend
-   - Java
-   - Spring Boot
-   - Maven
+## Smoke Test
 
-   ### Frontend
-   - Streamlit
-   - Python
+```bash
+TOKEN=$(curl -s -X POST http://localhost:8080/api/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"demo@smartpay.dev","password":"password"}' \
+  | sed -n 's/.*"accessToken":"\([^"]*\)".*/\1/p')
 
-   ### ML / Intelligence Layer
-   - Python-based ML service
+curl http://localhost:8080/api/finance/dashboard \
+  -H "Authorization: Bearer $TOKEN"
+```
 
-   ### DevOps
-   - Docker
-   - Docker Compose
-   - GitHub Actions / `.github` workflows
+Create a payment link:
 
-   ---
+```bash
+curl -X POST http://localhost:8080/api/payment-links \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"destinationAccountId":1,"amount":499,"currency":"INR","description":"Demo payment link"}'
+```
 
-   ## ⚙️ Core Modules
+Run tests:
 
-   ### 💳 Payment Processing Layer
-   - Handles core payment-related workflows
-   - Supports backend service orchestration
-   - Provides structured business logic through Spring Boot
+```bash
+mvn test
+```
 
-   ### 🧠 ML Service Layer
-   - Adds intelligent processing / analysis capability
-   - Can support fraud detection or predictive workflows
-   - Integrated as a separate service for modular scaling
+## System Design Topics Covered
 
-   ### 🖥️ Frontend Experience
-   - Streamlit interface for interaction and visualization
-   - Simplifies access to backend and ML-powered features
+SmartPay now has real code hooks for REST/network protocols, SQL vs key-value storage, JWT, encryption basics, idempotent POST APIs, database indexing, concurrency control, two-phase locking concepts through row locks, rate limiting, URL shortening, distributed transaction handling through compensation, dual-write handling through the outbox pattern, distributed messaging with RabbitMQ, service discovery/DNS through Docker Compose, and scale-out discussion through stateless services plus Docker.
 
-   ---
-
-   ## 📂 Project Structure
-
-   ```text
-   smartpay/
-   ├── .github/
-   ├── src/
-   ├── ml-service/
-   ├── streamlit-frontend/
-   ├── Dockerfile
-   ├── docker-compose.yml
-   ├── pom.xml
-   ├── README.md
-   ├── OVERVIEW.md
-   └── ROADMAP.md
- ```
-
- ────────────────────────────────────────────────────────────────────────────────
-
- 🚀 Running the Project
-
- ### Using Docker
-
- ```bash
-   docker-compose up --build
- ```
-
- ### Backend
-
- ```bash
-   mvn spring-boot:run
- ```
-
- ### Frontend
-
- Run the Streamlit frontend from its folder based on your local setup.
-
- ────────────────────────────────────────────────────────────────────────────────
-
- 📌 Status
-
- 🚧 This repository is under active development.
-
- Current focus areas:
- - improving platform integration
- - refining service communication
- - strengthening ML-backed analysis
- - polishing deployment and usability
-
- ────────────────────────────────────────────────────────────────────────────────
-
- 🔮 Future Enhancements
-
- - Advanced fraud detection workflows
- - Better dashboarding and reporting
- - Stronger transaction analytics
- - Role-based access and security hardening
- - Cloud deployment support
- - Expanded observability and monitoring
-
- ────────────────────────────────────────────────────────────────────────────────
-
- 🧠 Highlights
-
- - Multi-service architecture
- - Portfolio-ready full-stack structure
- - Backend + ML + frontend integration
- - Dockerized deployment workflow
- - Clean foundation for fintech-oriented expansion
- ```
+See `SHOWCASE.md` for a topic-by-topic explanation you can use in a project presentation.
