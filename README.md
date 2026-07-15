@@ -14,7 +14,11 @@ SmartPay is a portfolio-ready fintech backend and Streamlit frontend demo. The b
 - KYC submission and OTP verification.
 - Budgets, dashboard analytics, and lightweight ML/category prediction endpoints.
 - Fixed-window rate limiting for login and transfers.
+- Redis-backed rate limiting when Docker enables Redis.
+- Resilience4j retry, circuit breaker, and bulkhead around Razorpay order creation.
+- Flyway database migration for the PostgreSQL showcase run.
 - Outbox event table, with optional RabbitMQ publishing in Docker.
+- Nginx gateway that routes `/api/**`, `/p/**`, and frontend traffic.
 - H2 local database by default, PostgreSQL via Docker Compose.
 
 ## Tech Stack
@@ -22,7 +26,10 @@ SmartPay is a portfolio-ready fintech backend and Streamlit frontend demo. The b
 - Java 17, Spring Boot 3, Spring Security, JPA/Hibernate
 - H2 for local demo, PostgreSQL for Docker
 - RabbitMQ for async event publishing when enabled
-- Redis dependency/config for production cache/rate-limit extension
+- Redis for distributed rate limiting and cache-ready extension points
+- Flyway for database migrations
+- Resilience4j for retry, circuit breaker, and bulkhead patterns
+- Nginx gateway/reverse proxy in Docker
 - Streamlit frontend
 - Maven, Docker, Docker Compose
 
@@ -50,7 +57,14 @@ Demo users:
 docker-compose up --build
 ```
 
-This starts the backend, Streamlit frontend, PostgreSQL, Redis, and RabbitMQ. Docker enables RabbitMQ event publishing with `RABBITMQ_ENABLED=true`.
+This starts the backend, Streamlit frontend, PostgreSQL, Redis, RabbitMQ, and an Nginx gateway.
+
+- Gateway: `http://localhost:8088`
+- Backend direct: `http://localhost:8080`
+- Streamlit direct: `http://localhost:8501`
+- RabbitMQ management: `http://localhost:15672`
+
+Docker enables Flyway, Redis-backed rate limiting, and RabbitMQ event publishing.
 
 ## Smoke Test
 
@@ -81,6 +95,6 @@ mvn test
 
 ## System Design Topics Covered
 
-SmartPay now has real code hooks for REST/network protocols, SQL vs key-value storage, JWT, encryption basics, idempotent POST APIs, database indexing, concurrency control, two-phase locking concepts through row locks, rate limiting, URL shortening, distributed transaction handling through compensation, dual-write handling through the outbox pattern, distributed messaging with RabbitMQ, service discovery/DNS through Docker Compose, and scale-out discussion through stateless services plus Docker.
+SmartPay now has real code hooks for REST/network protocols, SQL vs key-value storage, JWT, encryption basics, idempotent POST APIs, database indexing, concurrency control, two-phase locking concepts through row locks, Redis-backed rate limiting, URL shortening, Flyway migrations, distributed transaction handling through compensation, dual-write handling through the outbox pattern, distributed messaging with RabbitMQ/DLQ, reverse proxy/API gateway routing with Nginx, service discovery/DNS through Docker Compose, resilience patterns with Resilience4j, and scale-out discussion through stateless services plus Docker.
 
 See `SHOWCASE.md` for a topic-by-topic explanation you can use in a project presentation.

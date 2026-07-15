@@ -4,6 +4,9 @@ import com.razorpay.Order;
 import com.razorpay.RazorpayClient;
 import com.razorpay.RazorpayException;
 import com.razorpay.Utils;
+import io.github.resilience4j.bulkhead.annotation.Bulkhead;
+import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
+import io.github.resilience4j.retry.annotation.Retry;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -17,6 +20,9 @@ public class RazorpayService {
     @Value("${razorpay.key.secret}")
     private String keySecret;
 
+    @Retry(name = "razorpay")
+    @Bulkhead(name = "razorpay")
+    @CircuitBreaker(name = "razorpay", fallbackMethod = "createOrderFallback")
     public String createOrder(Integer amount, String currency, String receipt) throws RazorpayException {
         if (keySecret == null || keySecret.isBlank() || keySecret.startsWith("demo_")) {
             JSONObject mock = new JSONObject();
@@ -45,5 +51,16 @@ public class RazorpayService {
         }
         String payload = orderId + "|" + paymentId;
         return Utils.verifySignature(payload, signature, keySecret);
+    }
+
+    public String createOrderFallback(Integer amount, String currency, String receipt, Throwable error) {
+        JSONObject mock = new JSONObject();
+        mock.put("id", "order_fallback_" + System.currentTimeMillis());
+        mock.put("amount", amount);
+        mock.put("currency", currency == null || currency.isBlank() ? "INR" : currency);
+        mock.put("receipt", receipt == null || receipt.isBlank() ? "rcpt_" + System.currentTimeMillis() : receipt);
+        mock.put("status", "queued");
+        mock.put("providerStatus", "razorpay_unavailable");
+        return mock.toString();
     }
 }
