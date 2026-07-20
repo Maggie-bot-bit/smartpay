@@ -21,6 +21,8 @@ with t1:
         try:
             st.json(get("/api/kyc", st.session_state.token))
         except ApiError as e:
+            if handle_auth_error(e):
+                st.stop()
             st.error(str(e))
 
     with st.form("kyc_submit"):
@@ -31,6 +33,8 @@ with t1:
                 st.json(post("/api/kyc/submit", {"pan": pan, "phone": phone}, st.session_state.token))
                 st.info("OTP is simulated in backend logs.")
             except ApiError as e:
+                if handle_auth_error(e):
+                    st.stop()
                 st.error(str(e))
 
     with st.form("kyc_otp"):
@@ -40,6 +44,8 @@ with t1:
                 st.json(post("/api/kyc/verify-otp", {"otp": otp}, st.session_state.token))
                 st.success("KYC verified")
             except ApiError as e:
+                if handle_auth_error(e):
+                    st.stop()
                 st.error(str(e))
 
 with t2:
@@ -59,6 +65,8 @@ with t2:
                 }, st.session_state.token))
                 st.toast("Budget updated")
             except ApiError as e:
+                if handle_auth_error(e):
+                    st.stop()
                 st.error(str(e))
 
 with t3:
@@ -88,12 +96,16 @@ with t3:
             st.markdown("#### Operational Signals")
             st.json(insight.get("operationalSignals", {}))
         except ApiError as e:
+            if handle_auth_error(e):
+                st.stop()
             st.error(str(e))
 
     if c2.button("Open Analytics Dashboard Data"):
         try:
             st.json(get("/api/analytics/dashboard", st.session_state.token))
         except ApiError as e:
+            if handle_auth_error(e):
+                st.stop()
             st.error(str(e))
 
 with t4:
@@ -110,4 +122,6 @@ with t4:
                     "amount": float(amount)
                 }, st.session_state.token))
             except ApiError as e:
+                if handle_auth_error(e):
+                    st.stop()
                 st.error(str(e))

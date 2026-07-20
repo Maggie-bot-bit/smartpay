@@ -123,6 +123,8 @@ with pay_tab:
                     st.warning("This payment was flagged and queued for manual review.")
                 load_state.clear()
             except ApiError as e:
+                if handle_auth_error(e):
+                    st.stop()
                 st.error(str(e))
 
 st.divider()
@@ -140,6 +142,8 @@ with col_a:
                 st.success(f"Created account #{data.get('id')}")
                 load_state.clear()
             except ApiError as e:
+                if handle_auth_error(e):
+                    st.stop()
                 st.error(str(e))
 
     st.subheader("Update Account Status")
@@ -152,6 +156,8 @@ with col_a:
                 st.success("Account status updated")
                 load_state.clear()
             except ApiError as e:
+                if handle_auth_error(e):
+                    st.stop()
                 st.error(str(e))
 
 with col_b:
@@ -178,6 +184,8 @@ with col_b:
                 st.success("Transaction saved")
                 load_state.clear()
             except ApiError as e:
+                if handle_auth_error(e):
+                    st.stop()
                 st.error(str(e))
 
 st.subheader("User-to-User Transfer")
@@ -209,6 +217,8 @@ with st.form("transfer"):
                 st.warning("This transfer was flagged and queued for manual review.")
             load_state.clear()
         except ApiError as e:
+            if handle_auth_error(e):
+                st.stop()
             st.error(str(e))
 
 st.subheader("Transfer History")
@@ -229,6 +239,8 @@ try:
     else:
         st.info("No transfers found for the selected filters")
 except ApiError as e:
+    if handle_auth_error(e):
+        st.stop()
     st.error(str(e))
 
 st.subheader("Pending Review Queue")
@@ -248,6 +260,8 @@ if not pending_df.empty:
                 st.success("Review decision submitted")
                 load_state.clear()
             except ApiError as e:
+                if handle_auth_error(e):
+                    st.stop()
                 st.error(str(e))
 else:
     st.info("No pending transfers currently")
@@ -262,6 +276,8 @@ with st.form("reverse_transfer"):
             st.success("Transfer reversed")
             load_state.clear()
         except ApiError as e:
+            if handle_auth_error(e):
+                st.stop()
             st.error(str(e))
 
 st.subheader("Admin / Risk Panel")
@@ -289,6 +305,10 @@ try:
                 st.success("Risk action applied")
                 load_state.clear()
             except ApiError as e:
+                if handle_auth_error(e):
+                    st.stop()
                 st.error(str(e))
-except ApiError:
+except ApiError as e:
+    if handle_auth_error(e):
+        st.stop()
     st.info("Admin/risk panel is available only for admin users.")

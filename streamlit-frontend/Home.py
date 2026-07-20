@@ -61,7 +61,10 @@ else:
                         st.toast("Welcome back 👋")
                         st.rerun()
                     except ApiError as e:
-                        st.error(str(e))
+                        if e.status_code == 401:
+                            st.error("Invalid email or password. If the backend just redeployed, your temporary demo account may have been reset — register again or use demo@smartpay.dev / password.")
+                        else:
+                            st.error(str(e))
 
     with tab2:
         with st.form("register", clear_on_submit=False):
