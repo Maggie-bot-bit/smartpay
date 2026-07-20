@@ -51,6 +51,19 @@ Demo users:
 - `risk@smartpay.dev` / `password`
 - `admin@smartpay.dev` / `password`
 
+## Run Frontend Locally
+
+Start the backend first, then open the Streamlit dashboard:
+
+```bash
+cd streamlit-frontend
+API_BASE_URL=http://localhost:8080 streamlit run Home.py
+```
+
+Frontend: `http://localhost:8501`
+
+Use the **Payments** page to create accounts, record transactions, send wallet transfers, create payment links, simulate Razorpay checkout orders, verify payments, review risky transfers, and reverse successful transfers.
+
 ## Run With Docker
 
 ```bash
@@ -89,11 +102,39 @@ curl -X POST http://localhost:8080/api/payment-links \
 
 ## Payment Flows
 
-The Streamlit Payments page now includes a `Checkout & Payment Links` section.
+The Streamlit Payments page includes a complete `Checkout & Payment Links` section for demoing real fintech workflows end-to-end.
 
-- `Razorpay Order`: creates a Razorpay-compatible checkout order through `POST /api/payments/create-order` and verifies callback data through `POST /api/payments/verify`.
-- `Create Link`: creates short SmartPay links such as `/p/{code}` through `POST /api/payment-links`.
-- `Pay Link`: lets another logged-in user pay a link through `POST /api/payment-links/{code}/pay`; this creates an idempotent SmartPay transfer and passes through the risk-review workflow.
+### 1. Razorpay-style checkout
+
+- Create a checkout order through `POST /api/payments/create-order`.
+- Verify callback/payment data through `POST /api/payments/verify`.
+- In local demo mode, SmartPay returns mock Razorpay-compatible order IDs and accepts non-empty demo signatures.
+
+### 2. SmartPay payment links
+
+- Create short links such as `/p/{code}` through `POST /api/payment-links`.
+- View link metadata through `GET /api/payment-links/public/{code}` or `/p/{code}`.
+- Pay a link through `POST /api/payment-links/{code}/pay`.
+- Link payments create idempotent SmartPay transfers and still pass through the risk-review workflow.
+
+### 3. Wallet / user-to-user transfers
+
+- Send money from one wallet account to another user by email through `POST /api/payments/transfer`.
+- Transfers use idempotency keys, account row locks, ledger entries, risk flags, review approval/rejection, and reversal support.
+
+### Verified payment smoke check
+
+The payment section was manually smoke-tested locally with:
+
+- Demo user login
+- Razorpay/mock order creation
+- Mock payment verification
+- Payment link creation
+- Public payment link lookup
+- Payment link payment from another user
+- Payment link listing
+
+The local smoke check completed with `ALL_PAYMENT_CHECKS_PASSED`.
 
 Local runs use `demo_key_id` and `demo_key_secret`, so Razorpay order creation is mocked and verification accepts any non-empty signature. To call Razorpay for real, start the backend with:
 
