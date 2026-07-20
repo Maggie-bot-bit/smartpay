@@ -74,6 +74,8 @@ API_BASE_URL = "https://your-smartpay-backend-url"
 
 Do not use `http://localhost:8080` on Streamlit Cloud; there, `localhost` points to the Streamlit container, not your Spring Boot app.
 
+If your backend is on Render free tier, the first request may take 30-60 seconds because the service sleeps when idle. Wait for it to wake up, then retry login/register. The backend disables Redis health checks by default so `/actuator/health` can stay healthy even when Redis is not attached.
+
 ## Run With Docker
 
 ```bash

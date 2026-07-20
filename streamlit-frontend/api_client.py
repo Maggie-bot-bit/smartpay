@@ -13,7 +13,7 @@ except Exception:
 API_BASE_URL = (_secrets_api_base_url or os.getenv("API_BASE_URL") or "http://localhost:8080").rstrip("/")
 
 SESSION = requests.Session()
-REQUEST_TIMEOUT_SECONDS = 20
+REQUEST_TIMEOUT_SECONDS = int(os.getenv("API_TIMEOUT_SECONDS", "60"))
 
 
 class ApiError(Exception):
@@ -32,10 +32,15 @@ def _backend_hint() -> str:
         return (
             f"Cannot reach SmartPay backend at {API_BASE_URL}. "
             "If you are running locally, start the backend with `mvn spring-boot:run`. "
+            "If it is on Render free tier, wait 30-60 seconds for cold start and retry. "
             "If this is Streamlit Cloud, deploy the Spring Boot backend separately and set `API_BASE_URL` "
             "in Streamlit secrets to that public backend URL."
         )
-    return f"Cannot reach SmartPay backend at {API_BASE_URL}. Check that the backend is running and publicly reachable."
+    return (
+        f"Cannot reach SmartPay backend at {API_BASE_URL}. "
+        "Check that the backend is running and publicly reachable. "
+        "If it is on Render free tier, wait 30-60 seconds for cold start and retry."
+    )
 
 
 def _request(method: str, path: str, payload: Optional[Dict[str, Any]] = None,
