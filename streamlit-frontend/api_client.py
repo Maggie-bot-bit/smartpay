@@ -4,11 +4,12 @@ import streamlit as st
 from typing import Any, Dict, Optional
 from urllib.parse import urlencode
 
-API_BASE_URL = (
-    st.secrets.get("API_BASE_URL")
-    or os.getenv("API_BASE_URL")
-    or "http://localhost:8080"
-).rstrip("/")
+try:
+    _secrets_api_base_url = st.secrets.get("API_BASE_URL")
+except Exception:
+    _secrets_api_base_url = None
+
+API_BASE_URL = (_secrets_api_base_url or os.getenv("API_BASE_URL") or "http://localhost:8080").rstrip("/")
 
 SESSION = requests.Session()
 
@@ -32,7 +33,7 @@ def post(path: str, payload: Dict[str, Any], token: Optional[str] = None) -> Dic
     except Exception:
         pass
     if resp.status_code >= 400:
-        raise ApiError(data.get("message", f"HTTP {resp.status_code}"))
+        raise ApiError(data.get("message") or data.get("error") or f"HTTP {resp.status_code}")
     return data
 
 
@@ -44,7 +45,7 @@ def patch(path: str, payload: Dict[str, Any], token: Optional[str] = None) -> Di
     except Exception:
         pass
     if resp.status_code >= 400:
-        raise ApiError(data.get("message", f"HTTP {resp.status_code}"))
+        raise ApiError(data.get("message") or data.get("error") or f"HTTP {resp.status_code}")
     return data
 
 
@@ -61,5 +62,5 @@ def get(path: str, token: Optional[str] = None, params: Optional[Dict[str, Any]]
     except Exception:
         pass
     if resp.status_code >= 400:
-        raise ApiError(data.get("message", f"HTTP {resp.status_code}"))
+        raise ApiError(data.get("message") or data.get("error") or f"HTTP {resp.status_code}")
     return data

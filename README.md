@@ -87,6 +87,22 @@ curl -X POST http://localhost:8080/api/payment-links \
   -d '{"destinationAccountId":1,"amount":499,"currency":"INR","description":"Demo payment link"}'
 ```
 
+## Payment Flows
+
+The Streamlit Payments page now includes a `Checkout & Payment Links` section.
+
+- `Razorpay Order`: creates a Razorpay-compatible checkout order through `POST /api/payments/create-order` and verifies callback data through `POST /api/payments/verify`.
+- `Create Link`: creates short SmartPay links such as `/p/{code}` through `POST /api/payment-links`.
+- `Pay Link`: lets another logged-in user pay a link through `POST /api/payment-links/{code}/pay`; this creates an idempotent SmartPay transfer and passes through the risk-review workflow.
+
+Local runs use `demo_key_id` and `demo_key_secret`, so Razorpay order creation is mocked and verification accepts any non-empty signature. To call Razorpay for real, start the backend with:
+
+```bash
+RAZORPAY_KEY_ID=rzp_test_xxxxx \
+RAZORPAY_KEY_SECRET=your_secret \
+mvn spring-boot:run
+```
+
 Run tests:
 
 ```bash

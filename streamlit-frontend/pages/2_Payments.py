@@ -1,7 +1,7 @@
 import uuid
 import streamlit as st
 import pandas as pd
-from api_client import post, get, patch, ApiError
+from api_client import post, get, patch, ApiError, API_BASE_URL
 from ui import apply_theme, top_nav_hint
 
 st.set_page_config(page_title="SmartPay Payments", page_icon="💸", layout="wide")
@@ -20,6 +20,7 @@ def load_state(_token: str):
         "accounts": get("/api/finance/dashboard", _token).get("accounts", []),
         "transfers": get("/api/payments/transfers", _token),
         "pending": get("/api/payments/transfers/pending", _token),
+        "payment_links": get("/api/payment-links", _token),
     }
 
 if st.button("Refresh Payments View", type="primary"):
@@ -34,6 +35,95 @@ with st.spinner("Loading payment workspace..."):
 
 accounts = state["accounts"]
 account_options = {f"#{a['id']} • {a['name']} • {a['type']} • {a.get('status', 'ACTIVE')}": a['id'] for a in accounts}
+account_labels = list(account_options.keys()) if account_options else ["No accounts available"]
+
+st.subheader("Checkout & Payment Links")
+checkout_tab, link_tab, pay_tab = st.tabs(["Razorpay Order", "Create Link", "Pay Link"])
+
+with checkout_tab:
+    order_col, verify_col = st.columns(2)
+    with order_col:
+        with st.form("create_razorpay_order"):
+            order_amount = st.number_input("Order amount", min_value=1, step=100, value=49900)
+            order_currency = st.selectbox("Currency", ["INR", "USD", "EUR"])
+            order_receipt = st.text_input("Receipt", value=f"rcpt_{uuid.uuid4().hex[:8]}")
+            if st.form_submit_button("Create Checkout Order", type="primary"):
+                try:
+                    data = post("/api/payments/create-order", {
+                        "amount": int(order_amount),
+                        "currency": order_currency,
+                        "receipt": order_receipt,
+                    })
+                    st.success(f"Order created: {data.get('id')}")
+                    st.json(data)
+                except ApiError as e:
+                    st.error(str(e))
+    with verify_col:
+        with st.form("verify_razorpay_payment"):
+            razorpay_order_id = st.text_input("Razorpay Order ID")
+            razorpay_payment_id = st.text_input("Razorpay Payment ID")
+            razorpay_signature = st.text_input("Razorpay Signature")
+            if st.form_submit_button("Verify Payment", type="primary"):
+                try:
+                    data = post("/api/payments/verify", {
+                        "razorpayOrderId": razorpay_order_id,
+                        "razorpayPaymentId": razorpay_payment_id,
+                        "razorpaySignature": razorpay_signature,
+                    })
+                    st.success(data.get("message", "Payment verified"))
+                    st.json(data)
+                except ApiError as e:
+                    st.error(str(e))
+    st.caption("With demo Razorpay keys, the backend returns mock orders and accepts any non-empty signature.")
+
+with link_tab:
+    create_col, list_col = st.columns([1, 1.2])
+    with create_col:
+        with st.form("create_payment_link"):
+            destination_label = st.selectbox("Destination Account", account_labels, key="link_destination")
+            link_amount = st.number_input("Link Amount", min_value=0.01, step=1.0, value=499.0, key="link_amount")
+            link_currency = st.selectbox("Link Currency", ["INR", "USD", "EUR"], key="link_currency")
+            link_description = st.text_input("Link Description", value="SmartPay checkout")
+            if st.form_submit_button("Create Payment Link", type="primary", disabled=not account_options):
+                try:
+                    data = post("/api/payment-links", {
+                        "destinationAccountId": int(account_options[destination_label]),
+                        "amount": float(link_amount),
+                        "currency": link_currency,
+                        "description": link_description,
+                    }, st.session_state.token)
+                    st.success(f"Payment link created: {data.get('code')}")
+                    st.code(data.get("url", f"{API_BASE_URL}/p/{data.get('code', '')}"))
+                    load_state.clear()
+                except ApiError as e:
+                    st.error(str(e))
+    with list_col:
+        links_df = pd.DataFrame(state.get("payment_links", []))
+        if not links_df.empty:
+            st.dataframe(links_df, use_container_width=True, hide_index=True)
+        else:
+            st.info("No payment links yet")
+
+with pay_tab:
+    with st.form("pay_payment_link"):
+        pay_code = st.text_input("Payment Link Code")
+        from_label = st.selectbox("Pay From Account", account_labels, key="pay_link_account")
+        pay_idem = st.text_input("Payment Idempotency Key", value=str(uuid.uuid4()), key="pay_link_idem")
+        if st.form_submit_button("Pay Link", type="primary", disabled=not account_options):
+            try:
+                code = pay_code.strip().rstrip("/").split("/")[-1]
+                data = post(f"/api/payment-links/{code}/pay", {
+                    "fromAccountId": int(account_options[from_label]),
+                    "idempotencyKey": pay_idem,
+                }, st.session_state.token)
+                st.success(f"Payment submitted: transfer #{data.get('id')} ({data.get('status')})")
+                if data.get("riskFlagged"):
+                    st.warning("This payment was flagged and queued for manual review.")
+                load_state.clear()
+            except ApiError as e:
+                st.error(str(e))
+
+st.divider()
 
 col_a, col_b = st.columns(2)
 
@@ -52,7 +142,7 @@ with col_a:
 
     st.subheader("Update Account Status")
     with st.form("account_status"):
-        selected_label = st.selectbox("Account", list(account_options.keys()) if account_options else ["No accounts available"])
+        selected_label = st.selectbox("Account", account_labels)
         status = st.selectbox("New Status", ["ACTIVE", "FROZEN", "CLOSED"])
         if st.form_submit_button("Update Status", type="primary", disabled=not account_options):
             try:
@@ -65,7 +155,7 @@ with col_a:
 with col_b:
     st.subheader("Record Transaction")
     with st.form("add_tx"):
-        selected_tx_label = st.selectbox("Account for transaction", list(account_options.keys()) if account_options else ["No accounts available"], key="tx_account")
+        selected_tx_label = st.selectbox("Account for transaction", account_labels, key="tx_account")
         tx_type = st.selectbox("Transaction type", ["CREDIT", "DEBIT"])
         amount = st.number_input("Amount", min_value=0.01, step=0.01)
         category = st.text_input("Category", value="GENERAL")
@@ -92,7 +182,7 @@ st.subheader("User-to-User Transfer")
 with st.form("transfer"):
     c1, c2 = st.columns(2)
     with c1:
-        transfer_account = st.selectbox("From Account", list(account_options.keys()) if account_options else ["No accounts available"], key="transfer_account")
+        transfer_account = st.selectbox("From Account", account_labels, key="transfer_account")
         recipient_email = st.text_input("Recipient Email")
         t_amount = st.number_input("Transfer Amount", min_value=0.01, step=0.01, key="t_amt")
     with c2:
