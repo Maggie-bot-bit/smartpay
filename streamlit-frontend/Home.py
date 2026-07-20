@@ -2,6 +2,17 @@ import streamlit as st
 from api_client import post, ApiError, API_BASE_URL
 from ui import apply_theme, top_nav_hint
 
+PASSWORD_RULE = "Password must be 8+ characters and include lowercase, uppercase, and special character."
+
+
+def is_valid_password(value: str) -> bool:
+    return (
+        len(value) >= 8
+        and any(ch.islower() for ch in value)
+        and any(ch.isupper() for ch in value)
+        and any(not ch.isalnum() for ch in value)
+    )
+
 st.set_page_config(page_title="SmartPay", page_icon="💳", layout="wide")
 apply_theme()
 
@@ -56,23 +67,32 @@ else:
         with st.form("register", clear_on_submit=False):
             full_name = st.text_input("Full name")
             email = st.text_input("Email", key="r_email")
-            password = st.text_input("Password", type="password", key="r_password")
+            password = st.text_input(
+                "Password",
+                type="password",
+                key="r_password",
+                help="Use 8+ characters with one lowercase letter, one uppercase letter, and one special character. Example: Smart@123"
+            )
+            st.caption(PASSWORD_RULE)
             submit = st.form_submit_button("Create account", type="primary")
             if submit:
-                with st.spinner("Creating your account..."):
-                    try:
-                        data = post("/api/auth/register", {
-                            "fullName": full_name,
-                            "email": email,
-                            "password": password
-                        })
-                        st.session_state.token = data.get("accessToken")
-                        st.session_state.refresh_token = data.get("refreshToken")
-                        st.session_state.full_name = data.get("fullName", "")
-                        st.toast("Account created ✅")
-                        st.rerun()
-                    except ApiError as e:
-                        st.error(str(e))
+                if not is_valid_password(password):
+                    st.error(PASSWORD_RULE)
+                else:
+                    with st.spinner("Creating your account..."):
+                        try:
+                            data = post("/api/auth/register", {
+                                "fullName": full_name,
+                                "email": email,
+                                "password": password
+                            })
+                            st.session_state.token = data.get("accessToken")
+                            st.session_state.refresh_token = data.get("refreshToken")
+                            st.session_state.full_name = data.get("fullName", "")
+                            st.toast("Account created ✅")
+                            st.rerun()
+                        except ApiError as e:
+                            st.error(str(e))
 
 st.divider()
 st.markdown("### Quick Start")

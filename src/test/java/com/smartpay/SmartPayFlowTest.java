@@ -83,7 +83,7 @@ class SmartPayFlowTest {
                         .content(objectMapper.writeValueAsString(Map.of(
                                 "fullName", fullName,
                                 "email", email,
-                                "password", "password"
+                                "password", "Smart@123"
                         ))))
                 .andExpect(status().isOk());
     }
@@ -93,7 +93,7 @@ class SmartPayFlowTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
                                 "email", email,
-                                "password", "password"
+                                "password", "Smart@123"
                         ))))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString());
