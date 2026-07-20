@@ -1,7 +1,7 @@
 import uuid
 import streamlit as st
 import pandas as pd
-from api_client import post, get, patch, ApiError, API_BASE_URL
+from api_client import post, get, patch, ApiError, API_BASE_URL, handle_auth_error
 from ui import apply_theme, top_nav_hint
 
 st.set_page_config(page_title="SmartPay Payments", page_icon="💸", layout="wide")
@@ -30,6 +30,8 @@ with st.spinner("Loading payment workspace..."):
     try:
         state = load_state(st.session_state.token)
     except ApiError as e:
+        if handle_auth_error(e):
+            st.stop()
         st.error(str(e))
         st.stop()
 

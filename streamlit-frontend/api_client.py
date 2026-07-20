@@ -17,7 +17,25 @@ REQUEST_TIMEOUT_SECONDS = int(os.getenv("API_TIMEOUT_SECONDS", "60"))
 
 
 class ApiError(Exception):
-    pass
+    def __init__(self, message: str, status_code: int | None = None):
+        super().__init__(message)
+        self.status_code = status_code
+
+
+def clear_auth_session() -> None:
+    st.session_state.token = None
+    st.session_state.refresh_token = None
+    st.session_state.full_name = ""
+
+
+def handle_auth_error(error: ApiError) -> bool:
+    if error.status_code == 401 or "User no longer exists" in str(error):
+        clear_auth_session()
+        st.warning("Your login session expired after the backend redeployed/reset. Please login again.")
+        if st.button("Go to Login", type="primary"):
+            st.switch_page("Home.py")
+        return True
+    return False
 
 
 def _headers(token: Optional[str] = None) -> Dict[str, str]:
@@ -72,8 +90,8 @@ def _request(method: str, path: str, payload: Optional[Dict[str, Any]] = None,
 
     if resp.status_code >= 400:
         if isinstance(data, dict):
-            raise ApiError(data.get("message") or data.get("error") or f"HTTP {resp.status_code}")
-        raise ApiError(f"HTTP {resp.status_code}")
+            raise ApiError(data.get("message") or data.get("error") or f"HTTP {resp.status_code}", resp.status_code)
+        raise ApiError(f"HTTP {resp.status_code}", resp.status_code)
     return data
 
 

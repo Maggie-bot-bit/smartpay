@@ -1,6 +1,6 @@
 import streamlit as st
 import pandas as pd
-from api_client import get, post, ApiError
+from api_client import get, post, ApiError, handle_auth_error
 from ui import apply_theme, top_nav_hint
 
 st.set_page_config(page_title="SmartPay KYC/Budget/AI", page_icon="🧾", layout="wide")

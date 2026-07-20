@@ -1,7 +1,7 @@
 import streamlit as st
 import pandas as pd
 import plotly.express as px
-from api_client import get, ApiError
+from api_client import get, ApiError, handle_auth_error
 from ui import apply_theme, top_nav_hint
 
 st.set_page_config(page_title="SmartPay Dashboard", page_icon="📊", layout="wide")
@@ -32,6 +32,8 @@ with st.spinner("Loading dashboard..."):
     try:
         data = load_all(st.session_state.token)
     except ApiError as e:
+        if handle_auth_error(e):
+            st.stop()
         st.error(str(e))
         st.stop()
 
