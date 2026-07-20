@@ -64,6 +64,16 @@ Frontend: `http://localhost:8501`
 
 Use the **Payments** page to create accounts, record transactions, send wallet transfers, create payment links, simulate Razorpay checkout orders, verify payments, review risky transfers, and reverse successful transfers.
 
+### Streamlit Cloud note
+
+Streamlit Cloud can run only the Streamlit frontend. It does **not** automatically start the Spring Boot backend from this repo. If you deploy the frontend on Streamlit Cloud, deploy the backend separately first, then add this secret in Streamlit Cloud:
+
+```toml
+API_BASE_URL = "https://your-smartpay-backend-url"
+```
+
+Do not use `http://localhost:8080` on Streamlit Cloud; there, `localhost` points to the Streamlit container, not your Spring Boot app.
+
 ## Run With Docker
 
 ```bash

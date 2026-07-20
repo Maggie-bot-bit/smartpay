@@ -1,8 +1,9 @@
 import os
-import requests
-import streamlit as st
 from typing import Any, Dict, Optional
 from urllib.parse import urlencode
+
+import requests
+import streamlit as st
 
 try:
     _secrets_api_base_url = st.secrets.get("API_BASE_URL")
@@ -12,6 +13,7 @@ except Exception:
 API_BASE_URL = (_secrets_api_base_url or os.getenv("API_BASE_URL") or "http://localhost:8080").rstrip("/")
 
 SESSION = requests.Session()
+REQUEST_TIMEOUT_SECONDS = 20
 
 
 class ApiError(Exception):
@@ -25,42 +27,58 @@ def _headers(token: Optional[str] = None) -> Dict[str, str]:
     return h
 
 
-def post(path: str, payload: Dict[str, Any], token: Optional[str] = None) -> Dict[str, Any]:
-    resp = SESSION.post(f"{API_BASE_URL}{path}", json=payload, headers=_headers(token), timeout=20)
-    data = {}
-    try:
-        data = resp.json()
-    except Exception:
-        pass
-    if resp.status_code >= 400:
-        raise ApiError(data.get("message") or data.get("error") or f"HTTP {resp.status_code}")
-    return data
+def _backend_hint() -> str:
+    if "localhost" in API_BASE_URL or "127.0.0.1" in API_BASE_URL:
+        return (
+            f"Cannot reach SmartPay backend at {API_BASE_URL}. "
+            "If you are running locally, start the backend with `mvn spring-boot:run`. "
+            "If this is Streamlit Cloud, deploy the Spring Boot backend separately and set `API_BASE_URL` "
+            "in Streamlit secrets to that public backend URL."
+        )
+    return f"Cannot reach SmartPay backend at {API_BASE_URL}. Check that the backend is running and publicly reachable."
 
 
-def patch(path: str, payload: Dict[str, Any], token: Optional[str] = None) -> Dict[str, Any]:
-    resp = SESSION.patch(f"{API_BASE_URL}{path}", json=payload, headers=_headers(token), timeout=20)
-    data = {}
-    try:
-        data = resp.json()
-    except Exception:
-        pass
-    if resp.status_code >= 400:
-        raise ApiError(data.get("message") or data.get("error") or f"HTTP {resp.status_code}")
-    return data
-
-
-def get(path: str, token: Optional[str] = None, params: Optional[Dict[str, Any]] = None) -> Dict[str, Any] | list:
+def _request(method: str, path: str, payload: Optional[Dict[str, Any]] = None,
+             token: Optional[str] = None, params: Optional[Dict[str, Any]] = None) -> Dict[str, Any] | list:
     url = f"{API_BASE_URL}{path}"
     if params:
         clean = {k: v for k, v in params.items() if v is not None and v != ""}
         if clean:
             url = f"{url}?{urlencode(clean)}"
-    resp = SESSION.get(url, headers=_headers(token), timeout=20)
+
+    try:
+        resp = SESSION.request(
+            method,
+            url,
+            json=payload,
+            headers=_headers(token),
+            timeout=REQUEST_TIMEOUT_SECONDS,
+        )
+    except requests.Timeout as exc:
+        raise ApiError(f"Request timed out after {REQUEST_TIMEOUT_SECONDS}s. {_backend_hint()}") from exc
+    except requests.RequestException as exc:
+        raise ApiError(_backend_hint()) from exc
+
     data = {}
     try:
         data = resp.json()
     except Exception:
         pass
+
     if resp.status_code >= 400:
-        raise ApiError(data.get("message") or data.get("error") or f"HTTP {resp.status_code}")
+        if isinstance(data, dict):
+            raise ApiError(data.get("message") or data.get("error") or f"HTTP {resp.status_code}")
+        raise ApiError(f"HTTP {resp.status_code}")
     return data
+
+
+def post(path: str, payload: Dict[str, Any], token: Optional[str] = None) -> Dict[str, Any]:
+    return _request("POST", path, payload=payload, token=token)
+
+
+def patch(path: str, payload: Dict[str, Any], token: Optional[str] = None) -> Dict[str, Any]:
+    return _request("PATCH", path, payload=payload, token=token)
+
+
+def get(path: str, token: Optional[str] = None, params: Optional[Dict[str, Any]] = None) -> Dict[str, Any] | list:
+    return _request("GET", path, token=token, params=params)
