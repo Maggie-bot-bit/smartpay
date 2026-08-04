@@ -10,9 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/admin/risk")
-@CrossOrigin(origins = "*")
-public class AdminRiskController {
+@RequestMapping("/api/admin/risk")public class AdminRiskController {
     private final TransferService transferService;
     private final FinanceService financeService;
 

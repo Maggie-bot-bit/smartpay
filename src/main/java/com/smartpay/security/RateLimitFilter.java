@@ -26,6 +26,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final boolean enabled;
     private final boolean redisEnabled;
+    private final boolean trustForwarded;
     private final int loginLimit;
     private final int transferLimit;
     private final int paymentCreateLimit;
@@ -33,12 +34,14 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     public RateLimitFilter(@Value("${app.rate-limit.enabled}") boolean enabled,
                            @Value("${app.rate-limit.redis-enabled}") boolean redisEnabled,
+                           @Value("${app.rate-limit.trust-forwarded}") boolean trustForwarded,
                            @Value("${app.rate-limit.login-per-minute}") int loginLimit,
                            @Value("${app.rate-limit.transfer-per-minute}") int transferLimit,
                            @Value("${app.rate-limit.payment-create-per-minute}") int paymentCreateLimit,
                            ObjectProvider<StringRedisTemplate> redis) {
         this.enabled = enabled;
         this.redisEnabled = redisEnabled;
+        this.trustForwarded = trustForwarded;
         this.loginLimit = loginLimit;
         this.transferLimit = transferLimit;
         this.paymentCreateLimit = paymentCreateLimit;
@@ -54,7 +57,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
             return;
         }
 
-        String key = "rl:" + request.getRemoteAddr() + ":" + request.getMethod() + ":" + request.getRequestURI();
+        String key = "rl:" + clientIp(request) + ":" + request.getMethod() + ":" + request.getRequestURI();
         Window window = currentWindow(key);
 
         response.setHeader("X-RateLimit-Limit", String.valueOf(limit));
@@ -72,6 +75,20 @@ public class RateLimitFilter extends OncePerRequestFilter {
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    /**
+     * Behind the Nginx gateway every request shares the proxy's address, so honoring
+     * X-Forwarded-For (only when explicitly trusted) keeps per-client limits meaningful.
+     */
+    private String clientIp(HttpServletRequest request) {
+        if (trustForwarded) {
+            String forwarded = request.getHeader("X-Forwarded-For");
+            if (forwarded != null && !forwarded.isBlank()) {
+                return forwarded.split(",")[0].trim();
+            }
+        }
+        return request.getRemoteAddr();
     }
 
     private int limitFor(HttpServletRequest request) {

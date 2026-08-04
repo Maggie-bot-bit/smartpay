@@ -46,10 +46,22 @@ public class FinanceService {
         return accountView(account);
     }
 
+    private static final java.util.Set<String> ALLOWED_STATUSES = java.util.Set.of("ACTIVE", "FROZEN", "CLOSED");
+
     @Transactional
     public Map<String, Object> updateStatus(AppUser user, Long accountId, String status) {
+        String normalized = status == null ? "" : status.toUpperCase();
+        if (!ALLOWED_STATUSES.contains(normalized)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "status must be one of ACTIVE, FROZEN, CLOSED");
+        }
         Account account = getOwnedAccount(user, accountId);
-        account.setStatus(status);
+        if ("CLOSED".equals(account.getStatus())) {
+            throw new ApiException(HttpStatus.CONFLICT, "Closed accounts cannot be reopened");
+        }
+        if ("CLOSED".equals(normalized) && account.getBalance().compareTo(BigDecimal.ZERO) > 0) {
+            throw new ApiException(HttpStatus.CONFLICT, "Transfer out the remaining balance before closing the account");
+        }
+        account.setStatus(normalized);
         return accountView(account);
     }
 

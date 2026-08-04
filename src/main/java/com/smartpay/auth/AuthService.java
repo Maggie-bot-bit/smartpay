@@ -51,7 +51,12 @@ public class AuthService {
     }
 
     public AuthResponse refresh(String refreshToken) {
-        Long userId = jwtService.parseUserId(refreshToken);
+        Long userId;
+        try {
+            userId = jwtService.parse(refreshToken, JwtService.TYPE_REFRESH).userId();
+        } catch (Exception ex) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "Invalid refresh token");
+        }
         AppUser user = users.findById(userId)
                 .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Invalid refresh token"));
         return response(user);
@@ -59,8 +64,8 @@ public class AuthService {
 
     private AuthResponse response(AppUser user) {
         return new AuthResponse(
-                jwtService.createToken(user, 60 * 60),
-                jwtService.createToken(user, 60 * 60 * 24 * 7),
+                jwtService.createAccessToken(user),
+                jwtService.createRefreshToken(user),
                 user.getId(),
                 user.getFullName(),
                 user.getEmail(),

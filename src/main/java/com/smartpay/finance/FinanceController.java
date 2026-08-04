@@ -8,9 +8,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/finance")
-@CrossOrigin(origins = "*")
-public class FinanceController {
+@RequestMapping("/api/finance")public class FinanceController {
     private final FinanceService financeService;
 
     public FinanceController(FinanceService financeService) {

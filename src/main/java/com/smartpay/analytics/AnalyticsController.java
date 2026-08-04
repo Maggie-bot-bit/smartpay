@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
-@CrossOrigin(origins = "*")
 public class AnalyticsController {
     private final FinanceService financeService;
     private final TransferService transferService;

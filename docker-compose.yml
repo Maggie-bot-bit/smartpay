@@ -14,6 +14,7 @@ services:
       JWT_SECRET: change-this-in-production-with-32-plus-char
       REDIS_HOST: redis
       REDIS_RATE_LIMIT_ENABLED: "true"
+      RATE_LIMIT_TRUST_FORWARDED: "true"
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_ENABLED: "true"
       RAZORPAY_KEY_ID: demo_key_id

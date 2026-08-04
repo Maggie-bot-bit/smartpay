@@ -16,12 +16,19 @@ if not st.session_state.get("token"):
 
 @st.cache_data(ttl=15, show_spinner=False)
 def load_state(_token: str):
-    return {
+    state = {
         "accounts": get("/api/finance/dashboard", _token).get("accounts", []),
         "transfers": get("/api/payments/transfers", _token),
-        "pending": get("/api/payments/transfers/pending", _token),
         "payment_links": get("/api/payment-links", _token),
     }
+    try:
+        state["pending"] = get("/api/payments/transfers/pending", _token)
+        state["is_reviewer"] = True
+    except ApiError:
+        # Non-admin users are not allowed to see the review queue.
+        state["pending"] = {"transfers": [], "count": 0}
+        state["is_reviewer"] = False
+    return state
 
 if st.button("Refresh Payments View", type="primary"):
     load_state.clear()
@@ -244,6 +251,8 @@ except ApiError as e:
     st.error(str(e))
 
 st.subheader("Pending Review Queue")
+if not state.get("is_reviewer"):
+    st.info("Reviewing and reversing transfers requires an admin login (admin@smartpay.dev / password).")
 pending_df = pd.DataFrame(state["pending"].get("transfers", []))
 if not pending_df.empty:
     st.dataframe(pending_df, use_container_width=True, hide_index=True)

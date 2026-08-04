@@ -10,7 +10,6 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/ml")
-@CrossOrigin(origins = "*")
 public class MlController {
 
     @PostMapping("/predict-category")

@@ -9,9 +9,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/kyc")
-@CrossOrigin(origins = "*")
-public class KycController {
+@RequestMapping("/api/kyc")public class KycController {
     private final KycRepository kycRepository;
 
     public KycController(KycRepository kycRepository) {
@@ -36,7 +34,10 @@ public class KycController {
     @PostMapping("/verify-otp")
     public Map<String, Object> verify(@CurrentUser AppUser user, @RequestBody Map<String, String> request) {
         KycProfile profile = profile(user);
-        if (!profile.getOtp().equals(request.get("otp"))) {
+        if (!"OTP_SENT".equals(profile.getStatus())) {
+            throw new ApiException(HttpStatus.CONFLICT, "Submit your KYC details first to receive an OTP");
+        }
+        if (profile.getOtp() == null || !profile.getOtp().equals(request.get("otp"))) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid OTP. Demo OTP is 123456");
         }
         profile.setStatus("VERIFIED");
